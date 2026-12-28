@@ -137,7 +137,9 @@ def screen():
 
 
 def find(words):
-    return next((item for item in screen() if words.lower() in item[0].lower()), None)
+    """The item with just these words, such as a button, or else the first that has them in it."""
+    items = [item for item in screen() if words.lower() in item[0].lower()]
+    return next((item for item in items if item[0].lower() == words.lower()), items[0] if items else None)
 
 
 def tap(words, seconds=40):
