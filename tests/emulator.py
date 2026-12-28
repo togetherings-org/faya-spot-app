@@ -203,14 +203,36 @@ def save(button, name, whole):
     tap("close")
 
 
+def what_happened(pictures):
+    """For a failure: the screen's words and the networks in the log, and a picture and the phone's own log in the artifacts."""
+    for what, look in (
+        ("On the screen", lambda: "\n".join(words for words, _, _ in screen())),
+        ("Networks", lambda: "\n".join(line[:400] for line in networks().splitlines()
+                                       if re.search(r"NetworkAgentInfo|Active default", line))),
+        ("Wi-Fi", lambda: shell("ip addr show wlan0; ip route show table all | grep -E 'wlan0|default'", check=False)),
+        ("Rules", lambda: shell("iptables -nvL OUTPUT; iptables -t nat -nvL OUTPUT", check=False)),
+        ("The app's log", lambda: "\n".join(line[:300] for line in adb("logcat", "-d", "-t", "4000").splitlines()
+                                            if re.search(r"spot\.faya|chromium|AndroidRuntime|cr_", line))[-6000:]),
+    ):
+        try:
+            print(f"--- {what}\n{look()}")
+        except Exception as error:  # the next one may still work
+            print(f"--- {what}: {error}")
+    try:
+        pictures.take("failed")
+        Path(pictures.folder, "log.txt").write_text(adb("logcat", "-d", "-t", "4000"))
+    except Exception as error:
+        print(error)
+
+
 def main():
     app, pictures = sys.argv[1], Pictures(sys.argv[2])
     server = http.server.ThreadingHTTPServer(("0.0.0.0", 80), Box)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     threading.Thread(target=names, daemon=True).start()
-    set_up_networks()
-    adb("install", "-r", app, timeout=180)
     try:
+        set_up_networks()
+        adb("install", "-r", app, timeout=180)
         shell(f"monkey -p {APP} -c android.intent.category.LAUNCHER 1")
         until("the home page is asked for by the app's web view",
               lambda: any(path == "/home/" and "; wv" in agent for path, agent in Box.seen), 90)
@@ -243,9 +265,7 @@ def main():
         time.sleep(2)
         pictures.take("5-no-wifi-dark")
     except Exception:
-        pictures.take("failed")
-        Path(sys.argv[2], "connectivity.txt").write_text(networks())
-        Path(sys.argv[2], "log.txt").write_text(adb("logcat", "-d", "-t", "3000"))
+        what_happened(pictures)
         raise
     print("Everything worked.")
 

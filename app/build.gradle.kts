@@ -69,7 +69,8 @@ android {
         warningsAsErrors = true
         textReport = true
         // Newer versions are Dependabot's job, and the newest targetSdk is a decision (above).
-        disable += setOf("OldTargetApi", "GradleDependency", "AndroidGradlePluginVersion", "NewerVersionAvailable")
+        // The screens' own backgrounds follow a change of theme while the app is open, so they stay (Overdraw).
+        disable += setOf("Overdraw", "OldTargetApi", "GradleDependency", "AndroidGradlePluginVersion", "NewerVersionAvailable")
     }
 }
 

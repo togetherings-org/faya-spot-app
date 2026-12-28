@@ -194,6 +194,8 @@ public final class MainActivity extends Activity implements BoxFinder.Listener {
 
     // The box's pages.
 
+    /** The box's apps need JavaScript, and only a box's pages open here. */
+    @SuppressLint("SetJavaScriptEnabled")
     private void openPages(String page) {
         web = new WebView(this);
         pages.addView(web, new ViewGroup.LayoutParams(
