@@ -14,6 +14,8 @@ sudo udevadm control --reload-rules
 sudo udevadm trigger --name-match=kvm
 
 yes 2>/dev/null | "$tools/sdkmanager" --install platform-tools emulator "$image" > /dev/null || true
+export ANDROID_AVD_HOME="$HOME/.android/avd"     # the tools and the emulator look in different places otherwise
+mkdir -p "$ANDROID_AVD_HOME"
 echo no | "$tools/avdmanager" create avd --force --name phone --package "$image" --device pixel_4
 export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
 adb start-server
@@ -22,7 +24,12 @@ emulator -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftsh
 phone=$!
 # Without this the step never ends: GitHub waits for everything it started.
 trap 'code=$?; kill $phone 2>/dev/null || true; adb kill-server || true; [[ $code == 0 ]] || tail -40 emulator.log' EXIT
-timeout 420 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+for ((i = 0; i < 140; i++)); do
+    kill -0 $phone || { echo "The emulator stopped."; exit 1; }
+    [[ $(timeout 10 adb shell getprop sys.boot_completed 2>/dev/null) == 1 ]] && break
+    sleep 3
+done
+echo "The emulator started."
 adb shell 'settings put global window_animation_scale 0; settings put global transition_animation_scale 0;
   settings put global animator_duration_scale 0; input keyevent 82'
 
