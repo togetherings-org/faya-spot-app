@@ -28,7 +28,11 @@ jobs:
         run: |
           pipx run yamllint --strict .
       - name: Unit tests, Android's own checks, and the builds
-        run: ./gradlew --no-daemon testDebugUnitTest lintDebug lintRelease assembleDebug assembleRelease
+        run: |
+          ./gradlew --no-daemon testDebugUnitTest lintDebug lintRelease assembleDebug assembleRelease || {
+            cat app/build/reports/lint-results-release.txt || true
+            exit 1
+          }
       - name: A second release build, from another folder, is the same file
         run: |
           git worktree add -q ../again HEAD

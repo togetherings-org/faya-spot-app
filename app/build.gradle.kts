@@ -67,6 +67,7 @@ android {
 
     lint {
         warningsAsErrors = true
+        textReport = true
         // Newer versions are Dependabot's job, and the newest targetSdk is a decision (above).
         disable += setOf("OldTargetApi", "GradleDependency", "AndroidGradlePluginVersion", "NewerVersionAvailable")
     }

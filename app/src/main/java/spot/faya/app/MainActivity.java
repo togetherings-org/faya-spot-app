@@ -1,5 +1,6 @@
 package spot.faya.app;
 
+import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
@@ -387,6 +388,7 @@ public final class MainActivity extends Activity implements BoxFinder.Listener {
 
     /** Android 12 and earlier. Newer ones call goBack() through the dispatcher in onCreate. */
     @Override
+    @SuppressLint("GestureBackNavigation")
     @SuppressWarnings("deprecation")
     public void onBackPressed() {
         goBack();
