@@ -55,8 +55,12 @@ all, the app says to set private DNS to Automatic.
 
 ## Can't do yet
 
-- **Join the Wi-Fi itself.** On Android 10 and later, an app can ask to join a Wi-Fi by name, with one tap to agree. Android leaves that Wi-Fi when the
-  app closes. The app would have to know the network's name, and try it on real phones first.
+- **Join the Wi-Fi itself** ([#2](https://github.com/togetherings-org/faya-spot-app/issues/2)).
+- **Tell one box from another,** by name or for sign-ins ([#3](https://github.com/togetherings-org/faya-spot-app/issues/3)). A sign-in from one box is sent
+  to the next, since they share an address.
+- **Tell a real box from a fake one** ([#4](https://github.com/togetherings-org/faya-spot-app/issues/4)). A browser can't either.
+- **Other Internet-in-a-Box servers** may open, but nobody has tried
+  ([#5](https://github.com/togetherings-org/faya-spot-app/issues/5)).
 - **Save while closed.** A file stops saving if Android closes the app.
 - **Save files that a form sends back,** or files made inside a Kolibri lesson's frame.
 - **iPhones.** They'd need an app of their own.
