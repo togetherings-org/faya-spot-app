@@ -22,7 +22,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 HOST = "10.0.2.2"  # the computer, as the emulator sees it
-DNS_PORT = 5353
+DNS_PORT = 5399  # any that's free: 5353 is taken on GitHub's computers
 APP = "spot.faya.app.test"
 MADE = b"Made in the page. " * 40000
 KEPT = b"Kept on the box. " * 60000
@@ -151,25 +151,32 @@ def networks():
     return shell("dumpsys connectivity")
 
 
+def default_network():
+    """What Android says about the network it uses for everything, or nothing."""
+    text = networks()
+    active = re.search(r"Active default network: (\d+)", text)
+    number = active.group(1) if active else "none"
+    lines = (line for line in text.splitlines() if "NetworkAgentInfo" in line)
+    return next((line for line in lines if re.search(rf"network\{{{number}\}}|- {number}\]", line)), "")
+
+
 def wifi_is_up():
-    return re.search(r"NetworkAgentInfo.*WIFI", networks()) and re.search(r"inet ", shell("ip -4 addr show wlan0"))
+    connected = re.search(r"NetworkAgentInfo.*(WIFI\S* CONNECTED|type: WIFI\[.*?state: CONNECTED)", networks())
+    return connected and "inet " in shell("ip -4 addr show wlan0")
 
 
 def mobile_is_default():
-    text = networks()
-    active = re.search(r"Active default network: (\d+)", text)
-    if not active:
-        return False
-    line = re.search(rf"NetworkAgentInfo.*(?:network\{{|\[){active.group(1)}\b.*", text)
-    return bool(line) and "WIFI" not in line.group(0).split("lp{")[0]
+    return re.search(r"MOBILE|CELLULAR", default_network().split("lp{")[0]) is not None
 
 
 def set_up_networks():
     adb("root")
     time.sleep(3)
     adb("wait-for-device")
-    route = shell("ip route show table all")
-    mobile = next(name for name in ("radio0", "eth0") if re.search(rf"dev {name}\b", route))
+    shell("svc data enable")
+    shell("svc wifi disable")
+    until("mobile data works", mobile_is_default, 120)
+    mobile = re.search(r"InterfaceName: (\S+)", default_network()).group(1)
     print("Mobile data is", mobile)
     for rule in (
         # The box's Wi-Fi: only the box, and its own DNS whatever the server asked.
@@ -182,12 +189,8 @@ def set_up_networks():
         f"iptables -I OUTPUT -o {mobile} -d {HOST} -p tcp --dport 80 -j REJECT",
     ):
         shell(rule)
-    shell("svc data enable")
-    shell("settings put global network_avoid_bad_wifi 1", check=False)
-    shell("svc wifi disable")
-    time.sleep(3)
     shell("svc wifi enable")
-    until("the Wi-Fi is on", wifi_is_up, 90)
+    until("the Wi-Fi is on", wifi_is_up, 120)
     until("the phone uses mobile data, not the Wi-Fi", mobile_is_default, 90)
 
 
