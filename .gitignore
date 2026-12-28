@@ -1,0 +1,23 @@
+# Builds
+.gradle/
+build/
+.kotlin/
+local.properties
+__pycache__/
+
+# Android Studio
+.idea/
+*.iml
+captures/
+
+# Test pictures never go in the repository
+pictures/
+screenshots/
+
+# Signing keys never go in the repository. The one exception is the public key for test builds.
+*.p12
+*.jks
+*.keystore
+*.pem
+*.base64
+!signing/test-builds.p12

@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Faya Spot</string>
+
+    <!-- The screen people see until the box's pages open. "Wi‑Fi" has a hyphen that never ends a line. -->
+    <string name="looking_title">Looking for your Faya Spot…</string>
+    <string name="looking_words">This takes a few seconds.</string>
+
+    <string name="no_wifi_title">Join the Faya Spot\'s Wi‑Fi</string>
+    <string name="no_wifi_words">It\'s usually called “Faya Spot”. You can leave mobile data on.</string>
+    <string name="no_wifi_more">Your phone may say that this Wi‑Fi has no internet. That\'s normal: choose to stay connected.</string>
+
+    <string name="not_a_box_title">This Wi‑Fi isn\'t a Faya Spot</string>
+    <string name="not_a_box_words">Join the Wi‑Fi called “Faya Spot”. If you\'re on it already, move closer to the box and try again.</string>
+
+    <string name="lost_title">You left the Faya Spot\'s Wi‑Fi</string>
+    <string name="lost_words">Join it again, and your page comes back.</string>
+
+    <string name="page_failed_title">This page didn\'t open</string>
+    <string name="page_failed_words">The Faya Spot is there, but this page didn\'t answer.</string>
+
+    <string name="hint_vpn">A VPN is on. Turn it off to open the Faya Spot.</string>
+    <string name="hint_private_dns">Private DNS is on. Search your settings for “Private DNS”, and set it to Automatic.</string>
+
+    <string name="open_wifi">Open Wi‑Fi settings</string>
+    <string name="try_again">Try again</string>
+    <string name="go_home">Go to the home page</string>
+
+    <!-- Links and files. -->
+    <string name="opens_in_browser">That link is on the internet, so it opens in your browser</string>
+    <string name="no_app_for_link">No app on this phone can open that link</string>
+    <string name="no_app_for_files">No app on this phone can choose files</string>
+    <string name="saving">Saving %1$s…</string>
+    <string name="saving_percent">Saving %1$s: %2$d%%</string>
+    <string name="saved">%1$s is saved</string>
+    <string name="not_saved">%1$s couldn\'t be saved</string>
+    <string name="busy_saving">Wait until the first file is saved</string>
+    <string name="open_file">Open</string>
+    <string name="cancel">Cancel</string>
+    <string name="close">Close</string>
+</resources>

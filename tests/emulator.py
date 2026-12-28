@@ -1,0 +1,254 @@
+#!/usr/bin/env python3
+"""Tries the app on an Android emulator, with a pretend box, and mobile data on.
+
+    python3 tests/emulator.py app/build/outputs/apk/debug/app-debug.apk pictures/
+
+The emulator has Wi-Fi and mobile data. This makes its Wi-Fi like a box's: no internet, and its own answer for
+faya.spot. It then keeps mobile data away from the pretend box, so a page can only open if it went over the Wi-Fi.
+Needs one running emulator with a "google_apis" image (it needs `adb root`), Linux, and sudo for port 80.
+"""
+
+import hashlib
+import http.server
+import json
+import re
+import socket
+import struct
+import subprocess
+import sys
+import threading
+import time
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+HOST = "10.0.2.2"  # the computer, as the emulator sees it
+DNS_PORT = 5353
+APP = "spot.faya.app.test"
+MADE = b"Made in the page. " * 40000
+KEPT = b"Kept on the box. " * 60000
+
+HOME = """<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Pretend box</title>
+<meta name="viewport" content="width=device-width, initial-scale=1"><style>
+body{font:20px sans-serif;margin:24px}button,a{display:block;font:inherit;padding:14px;margin:14px 0}</style></head><body>
+<h1>Pretend box home</h1>
+<a href="/kept">Get the kept file</a>
+<button onclick="make()">Make a file</button>
+<a href="/other/">Another page</a>
+<script>
+function make() {
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([new Array(40001).join("Made in the page. ")]));
+  a.download = "made file.txt"; a.click(); URL.revokeObjectURL(a.href);
+}
+</script></body></html>"""
+
+
+class Box(http.server.BaseHTTPRequestHandler):
+    seen = []
+
+    def do_GET(self):
+        path = self.path.split("?")[0]
+        Box.seen.append((path, self.headers.get("User-Agent", "")))
+        if path == "/home/menu.json":
+            self.answer(json.dumps({"menu_items_1": ["en-kolibri"]}).encode(), "application/json")
+        elif path == "/home/":
+            self.answer(HOME.encode(), "text/html; charset=utf-8", {"Set-Cookie": "who=ada; Path=/"})
+        elif path == "/other/":
+            self.answer(b"<h1>Another page here</h1>", "text/html")
+        elif path == "/kept" and "who=ada" in self.headers.get("Cookie", ""):
+            self.answer(KEPT, "text/plain", {"Content-Disposition": 'attachment; filename="kept file.txt"'})
+        else:
+            self.send_error(404)
+
+    def answer(self, body, kind, more=None):
+        self.send_response(200)
+        for name, value in {"Content-Type": kind, "Content-Length": len(body), **(more or {})}.items():
+            self.send_header(name, str(value))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *args):
+        print("  box:", self.path, args[1] if len(args) > 1 else "")
+
+
+def names():
+    """The box's DNS: faya.spot is here, and nothing else exists."""
+    server = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    server.bind(("0.0.0.0", DNS_PORT))
+    while True:
+        ask, back = server.recvfrom(2048)
+        at, parts = 12, []
+        while ask[at]:
+            parts.append(ask[at + 1:at + 1 + ask[at]].decode("latin-1"))
+            at += ask[at] + 1
+        question = ask[12:at + 5]
+        kind = struct.unpack(">H", ask[at + 1:at + 3])[0]
+        name = ".".join(parts).lower()
+        ours, address = name == "faya.spot", b""
+        if ours and kind == 1:
+            address = b"\xc0\x0c" + struct.pack(">HHIH", 1, 1, 60, 4) + socket.inet_aton(HOST)
+        flags = 0x8580 if ours else 0x8583
+        server.sendto(ask[:2] + struct.pack(">HHHHH", flags, 1, 1 if address else 0, 0, 0) + question + address, back)
+
+
+def adb(*words, check=True, timeout=60):
+    done = subprocess.run(["adb", *words], capture_output=True, text=True, timeout=timeout)
+    if check and done.returncode:
+        raise RuntimeError(f"adb {' '.join(words)}: {done.stdout}{done.stderr}")
+    return done.stdout
+
+
+def shell(command, check=True):
+    return adb("shell", command, check=check)
+
+
+def until(what, test, seconds=60):
+    end = time.time() + seconds
+    while time.time() < end:
+        try:
+            found = test()
+        except (RuntimeError, subprocess.TimeoutExpired, ET.ParseError):
+            found = None
+        if found:
+            print("ok:", what)
+            return found
+        time.sleep(1)
+    raise AssertionError(f"Not within {seconds} seconds: {what}")
+
+
+def screen():
+    """Everything written on the screen, with where it is."""
+    shell("uiautomator dump /sdcard/screen.xml")
+    items = []
+    for node in ET.fromstring(shell("cat /sdcard/screen.xml")).iter("node"):
+        words = node.get("text") or node.get("content-desc")
+        if words:
+            left, top, right, bottom = map(int, re.findall(r"\d+", node.get("bounds")))
+            items.append((words, (left + right) // 2, (top + bottom) // 2))
+    return items
+
+
+def find(words):
+    return next((item for item in screen() if words.lower() in item[0].lower()), None)
+
+
+def tap(words, seconds=40):
+    _, x, y = until(f"“{words}” is on the screen", lambda: find(words), seconds)
+    shell(f"input tap {x} {y}")
+
+
+class Pictures:
+    def __init__(self, folder):
+        self.folder = Path(folder)
+        self.folder.mkdir(parents=True, exist_ok=True)
+
+    def take(self, name):
+        with open(self.folder / f"{name}.png", "wb") as file:
+            subprocess.run(["adb", "exec-out", "screencap", "-p"], stdout=file, check=True, timeout=60)
+
+
+def networks():
+    return shell("dumpsys connectivity")
+
+
+def wifi_is_up():
+    return re.search(r"NetworkAgentInfo.*WIFI", networks()) and re.search(r"inet ", shell("ip -4 addr show wlan0"))
+
+
+def mobile_is_default():
+    text = networks()
+    active = re.search(r"Active default network: (\d+)", text)
+    if not active:
+        return False
+    line = re.search(rf"NetworkAgentInfo.*(?:network\{{|\[){active.group(1)}\b.*", text)
+    return bool(line) and "WIFI" not in line.group(0).split("lp{")[0]
+
+
+def set_up_networks():
+    adb("root")
+    time.sleep(3)
+    adb("wait-for-device")
+    route = shell("ip route show table all")
+    mobile = next(name for name in ("radio0", "eth0") if re.search(rf"dev {name}\b", route))
+    print("Mobile data is", mobile)
+    for rule in (
+        # The box's Wi-Fi: only the box, and its own DNS whatever the server asked.
+        f"iptables -t nat -I OUTPUT -o wlan0 -p udp --dport 53 -j DNAT --to-destination {HOST}:{DNS_PORT}",
+        "iptables -I OUTPUT -o wlan0 -j REJECT",
+        "iptables -I OUTPUT -o wlan0 -p udp --dport 67 -j ACCEPT",
+        f"iptables -I OUTPUT -o wlan0 -d {HOST} -j ACCEPT",
+        "ip6tables -I OUTPUT -o wlan0 -j DROP",
+        # Mobile data: everything but the box.
+        f"iptables -I OUTPUT -o {mobile} -d {HOST} -p tcp --dport 80 -j REJECT",
+    ):
+        shell(rule)
+    shell("svc data enable")
+    shell("settings put global network_avoid_bad_wifi 1", check=False)
+    shell("svc wifi disable")
+    time.sleep(3)
+    shell("svc wifi enable")
+    until("the Wi-Fi is on", wifi_is_up, 90)
+    until("the phone uses mobile data, not the Wi-Fi", mobile_is_default, 90)
+
+
+def save(button, name, whole):
+    """Presses a button that saves a file, chooses the place Android offers, and checks what was saved."""
+    shell("rm -f /sdcard/Download/*file*", check=False)
+    tap(button)
+    tap("save", 60)
+    until(f"{name} is saved", lambda: find(f"{name} is saved"), 60)
+    sums = shell("sha256sum /sdcard/Download/*file*")
+    assert hashlib.sha256(whole).hexdigest() in sums, f"{name} isn't the same as on the box: {sums}"
+    assert name in sums, f"The file has another name: {sums}"
+    tap("close")
+
+
+def main():
+    app, pictures = sys.argv[1], Pictures(sys.argv[2])
+    server = http.server.ThreadingHTTPServer(("0.0.0.0", 80), Box)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    threading.Thread(target=names, daemon=True).start()
+    set_up_networks()
+    adb("install", "-r", app, timeout=180)
+    try:
+        shell(f"monkey -p {APP} -c android.intent.category.LAUNCHER 1")
+        until("the home page is asked for by the app's web view",
+              lambda: any(path == "/home/" and "; wv" in agent for path, agent in Box.seen), 90)
+        until("the home page shows", lambda: find("Pretend box home"))
+        assert mobile_is_default(), "The phone should still use mobile data"
+        pictures.take("1-page")
+
+        save("Get the kept file", "kept file.txt", KEPT)
+        save("Make a file", "made file.txt", MADE)
+        pictures.take("2-after-saving")
+
+        tap("Another page")
+        until("the next page shows", lambda: find("Another page here"))
+        shell("input keyevent BACK")
+        until("Back goes to the page before", lambda: find("Pretend box home"))
+
+        shell("svc wifi disable")
+        until("it says when the Wi-Fi is gone", lambda: find("You left the Faya Spot"))
+        pictures.take("3-left-the-wifi")
+        shell("svc wifi enable")
+        until("the page comes back with the Wi-Fi", lambda: find("Pretend box home"), 120)
+
+        shell(f"am force-stop {APP}")
+        shell("svc wifi disable")
+        time.sleep(3)
+        shell(f"monkey -p {APP} -c android.intent.category.LAUNCHER 1")
+        until("without Wi-Fi, it says which one to join", lambda: find("Join the Faya Spot"))
+        pictures.take("4-no-wifi")
+        shell("cmd uimode night yes", check=False)
+        time.sleep(2)
+        pictures.take("5-no-wifi-dark")
+    except Exception:
+        pictures.take("failed")
+        Path(sys.argv[2], "connectivity.txt").write_text(networks())
+        Path(sys.argv[2], "log.txt").write_text(adb("logcat", "-d", "-t", "3000"))
+        raise
+    print("Everything worked.")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The box's home page's colors (faya-spot's files/home-page.css), light here and dark in values-night. -->
+<resources>
+    <color name="page">#ffffff</color>
+    <color name="soft">#f1f3f4</color>
+    <color name="text">#000000</color>
+    <color name="text_soft">#4d5156</color>
+    <color name="accent">#1a4fa3</color>
+    <color name="on_accent">#ffffff</color>
+    <color name="pressed">#33000000</color>
+    <!-- Behind the mascot on the icon, as in our logo (faya.games/brand/faya-mascot-square.svg), in both themes. -->
+    <color name="icon_background">#fff8ef</color>
+</resources>
