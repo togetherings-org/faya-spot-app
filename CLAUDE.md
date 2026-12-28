@@ -1,12 +1,12 @@
 # Notes for working on this repository
 
 - An Android app that opens a Faya Spot (togetherings-org/faya-spot) over its Wi-Fi while everything else on the phone stays on
-  mobile data. How it works, and why, is in `docs/design.md`: read it before changing `BoxFinder` or `MainActivity.onFound`.
+  mobile data. How it works, and why, is in `docs/design.md`: read it before changing `BoxFinder` or `MainActivity.holdPages`.
 - **Plain Java, and no libraries,** not even AndroidX. It keeps the app small and quick on phones with 1 GB of memory, and the
   build easy to repeat. Adding one is the owner's decision.
 - **Only this app's traffic goes over the Wi-Fi.** Never ask for a permission that touches the phone's other apps or its settings.
-- **Never let a page load, or a file save, before the app is bound to the box's Wi-Fi,** and never unbind it while a page is open:
-  requests would go to the public faya.spot over mobile data.
+- **Never let a page load, or a file save, unless the app is bound to a Wi-Fi with a box on it,** and never unbind it: requests, with
+  what someone typed, would go to the public faya.spot. While the app looks for a box, `holdPages` stops them.
 - **The app ID (`spot.faya.app`) and the release key never change** once the app is out. `docs/releases.md` has everything that's
   fixed by the first release.
 - **No keys or passwords in the repository,** in workflow logs, or in a chat. `signing/test-builds.p12` is public on purpose and signs

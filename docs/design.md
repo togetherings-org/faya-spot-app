@@ -10,15 +10,17 @@ its own network.
 
 1. **Ask for a Wi-Fi network** (`BoxFinder.start`). `ConnectivityManager.requestNetwork` with only "Wi-Fi" in the request gives the
    Wi-Fi the phone is on, with or without internet. Asking also stops Android from dropping a Wi-Fi it has no other use for.
-2. **Look for a box on it** (`BoxFinder.isBox`). It asks for `/home/menu.json` over that network, as the public help page does. It tries
+2. **Bind the app to it** (`BoxFinder.look`). `bindProcessToNetwork` sends everything in this app over that Wi-Fi, looking up names
+   too. No other app is touched. The app's pages can't load anything until the next step has found a box.
+3. **Look for a box on it** (`BoxFinder.isBox`). It asks for `/home/menu.json` over that network, as the public help page does. It tries
    `faya.spot`, `10.10.10.10`, and `faya.local` at once and takes the first of them, in that order, that answers as a box.
-3. **Bind the app to it** (`MainActivity.onFound`). `bindProcessToNetwork` sends everything in this app over that Wi-Fi, looking up names
-   too. No other app is touched.
 4. **Open the box's pages** in Android's own web view, which follows the app's network.
 
 **When the Wi-Fi goes,** the app stays bound to it, so pages can't load anything. That's on purpose: unbound, the page someone is
-on would send its next request, with what they typed, over mobile data to the public `faya.spot`. When the Wi-Fi comes back, the app
-looks for the box again and binds to the new network.
+on would send its next request, with what they typed, over mobile data to the public `faya.spot`. When a Wi-Fi comes
+back, the app binds to it and looks for the box again. It has to bind first: an app that's bound to a network that's gone can't open any
+connection, even one that names another network. Until it finds a box there, the pages are held (`setBlockNetworkLoads`), since it may be
+a Wi-Fi with internet.
 
 ### Names
 

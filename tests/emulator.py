@@ -35,6 +35,8 @@ body{font:20px sans-serif;margin:24px}button,a{display:block;font:inherit;paddin
 <button onclick="make()">Make a file</button>
 <a href="/other/">Another page</a>
 <script>
+// Like Kolibri, which keeps talking to the box while a page is open.
+setInterval(function () { fetch("/ping").catch(function () {}); }, 1000);
 function make() {
   var a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([new Array(40001).join("Made in the page. ")]));
@@ -45,11 +47,16 @@ function make() {
 
 class Box(http.server.BaseHTTPRequestHandler):
     seen = []
+    here = True  # when not, another Wi-Fi that happens to answer for faya.spot, like one with internet
 
     def do_GET(self):
         path = self.path.split("?")[0]
         Box.seen.append((path, self.headers.get("User-Agent", "")))
-        if path == "/home/menu.json":
+        if not Box.here:
+            self.send_error(404)
+        elif path == "/ping":
+            self.answer(b"", "text/plain")
+        elif path == "/home/menu.json":
             self.answer(json.dumps({"menu_items_1": ["en-kolibri"]}).encode(), "application/json")
         elif path == "/home/":
             self.answer(HOME.encode(), "text/html; charset=utf-8", {"Set-Cookie": "who=ada; Path=/"})
@@ -68,7 +75,8 @@ class Box(http.server.BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def log_message(self, *args):
-        print("  box:", self.path, args[1] if len(args) > 1 else "")
+        if self.path != "/ping" or not Box.here:
+            print("  box:", self.path, args[1] if len(args) > 1 else "")
 
 
 def names():
@@ -194,6 +202,14 @@ def set_up_networks():
     until("the phone uses mobile data, not the Wi-Fi", mobile_is_default, 90)
 
 
+def join_wifi():
+    """As someone does in the settings. Newer Androids don't go back by themselves to a Wi-Fi that had no internet."""
+    shell("svc wifi enable")
+    if int(shell("getprop ro.build.version.sdk")) >= 30:
+        time.sleep(3)
+        shell("cmd wifi connect-network AndroidWifi open")
+
+
 def save(button, name, whole):
     """Presses a button that saves a file, chooses the place Android offers, and checks what was saved."""
     shell("rm -f /sdcard/Download/*file*", check=False)
@@ -255,8 +271,22 @@ def main():
         shell("svc wifi disable")
         until("it says when the Wi-Fi is gone", lambda: find("You left the Faya Spot"))
         pictures.take("3-left-the-wifi")
-        shell("svc wifi enable")
+        join_wifi()
         until("the page comes back with the Wi-Fi", lambda: find("Pretend box home"), 120)
+        since = len(Box.seen)
+        until("the page talks to the box again", lambda: any(path == "/ping" for path, _ in Box.seen[since:]), 20)
+
+        shell("svc wifi disable")
+        until("the Wi-Fi is gone again", lambda: find("You left the Faya Spot"))
+        Box.here, since = False, len(Box.seen)
+        join_wifi()
+        until("another Wi-Fi isn't taken for a box's", lambda: find("t a Faya Spot"), 120)
+        time.sleep(5)
+        others = {path for path, _ in Box.seen[since:]} - {"/home/menu.json"}
+        assert not others, f"The open page sent these to a Wi-Fi that isn't a box's: {others}"
+        Box.here = True
+        tap("Try again")
+        until("the page is back once there's a box", lambda: find("Pretend box home"))
 
         shell(f"am force-stop {APP}")
         shell("svc wifi disable")

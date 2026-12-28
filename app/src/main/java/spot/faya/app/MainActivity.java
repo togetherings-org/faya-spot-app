@@ -7,7 +7,6 @@ import android.content.ClipData;
 import android.content.Intent;
 import android.content.res.Configuration;
 import android.graphics.Insets;
-import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.Uri;
 import android.os.Build;
@@ -50,7 +49,6 @@ public final class MainActivity extends Activity implements BoxFinder.Listener {
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Runnable sayLost = () -> show(Screen.LOST);
 
-    private ConnectivityManager connectivity;
     private BoxFinder finder;
     private FileSaver saver;
     private ViewGroup root;
@@ -66,6 +64,8 @@ public final class MainActivity extends Activity implements BoxFinder.Listener {
     /** The page to open once the box is found again. */
     private String wanted;
     private boolean pageFailed;
+    /** Whether pages may load nothing, because the app doesn't know that it's on a box's Wi-Fi. */
+    private boolean held = true;
 
     private View fullScreen;
     private WebChromeClient.CustomViewCallback fullScreenOver;
@@ -78,7 +78,6 @@ public final class MainActivity extends Activity implements BoxFinder.Listener {
         root = findViewById(R.id.root);
         pages = findViewById(R.id.pages);
         statusPlace = findViewById(R.id.status_place);
-        connectivity = getSystemService(ConnectivityManager.class);
         saver = new FileSaver(this, SAVE_FILE, findViewById(R.id.saving_place));
         pageScript = readPageScript();
         wanted = state == null ? null : state.getString(SAVED_PAGE);
@@ -149,6 +148,7 @@ public final class MainActivity extends Activity implements BoxFinder.Listener {
 
     @Override
     public void onLooking() {
+        holdPages(true);
         // With a page open already, it stays while the app looks again.
         if (screen != Screen.PAGES) {
             show(Screen.LOOKING);
@@ -166,18 +166,14 @@ public final class MainActivity extends Activity implements BoxFinder.Listener {
     public void onLost() {
         // The app stays bound to the Wi-Fi that's gone. If it didn't, a page could send its next request, with what
         // someone typed, over mobile data to the public faya.spot.
+        holdPages(true);
         main.postDelayed(sayLost, LOST_AFTER_MS);
     }
 
     @Override
     public void onFound(Network network, String found) {
         main.removeCallbacks(sayLost);
-        // From here on, everything in this app, its pages too, goes over this Wi-Fi. Other apps aren't touched.
-        if (!connectivity.bindProcessToNetwork(network)) {
-            hint = BoxFinder.Hint.VPN;
-            show(Screen.NOT_A_BOX);
-            return;
-        }
+        holdPages(false);
         saver.use(network);
         boolean moved = address != null && !address.equals(found);
         address = found;
@@ -224,6 +220,14 @@ public final class MainActivity extends Activity implements BoxFinder.Listener {
             show(Screen.LOOKING);
         }
         web.loadUrl(page);
+    }
+
+    /** Pages load nothing, not even by themselves, unless the app knows that it's on a box's Wi-Fi. */
+    private void holdPages(boolean hold) {
+        held = hold;
+        if (web != null) {
+            web.getSettings().setBlockNetworkLoads(hold);
+        }
     }
 
     private void closePages() {
@@ -274,10 +278,14 @@ public final class MainActivity extends Activity implements BoxFinder.Listener {
 
         @Override
         public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
-            // Android closes a page to free memory, which phones with little of it do often. Open it again.
+            // Android closes a page to free memory, which phones with little of it do often. Open it again,
+            // now or once there's a box (onFound).
             String page = view.getUrl();
             closePages();
-            openPages(page == null ? Box.homePage(address) : page);
+            wanted = page == null ? Box.homePage(address) : page;
+            if (!held) {
+                openPages(wanted);
+            }
             return true;
         }
     }

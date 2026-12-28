@@ -38,6 +38,7 @@ final class BoxFinder {
     interface Listener {
         void onNoWifi();
 
+        /** No page may load anything from here until onFound: the app may be on a Wi-Fi that isn't a box's. */
         void onLooking();
 
         void onFound(Network network, String address);
@@ -124,6 +125,12 @@ final class BoxFinder {
         int number = ++search;
         Network network = wifi;
         listener.onLooking();
+        // From here on, everything in this app, its pages too, goes over this Wi-Fi. Other apps aren't touched.
+        // It's before the search, since an app that's still bound to a Wi-Fi that's gone can't open any connection.
+        if (!connectivity.bindProcessToNetwork(network)) {
+            listener.onNotABox(Hint.VPN);
+            return;
+        }
         looking.execute(() -> lookOn(network, number));
     }
 
