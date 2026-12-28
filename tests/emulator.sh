@@ -17,11 +17,15 @@ yes 2>/dev/null | "$tools/sdkmanager" --install platform-tools emulator "$image"
 echo no | "$tools/avdmanager" create avd --force --name phone --package "$image" --device pixel_4
 export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
 adb start-server
-emulator -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 3072 &
+emulator -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 3072 \
+    > emulator.log 2>&1 &
+phone=$!
+# Without this the step never ends: GitHub waits for everything it started.
+trap 'code=$?; kill $phone 2>/dev/null || true; adb kill-server || true; [[ $code == 0 ]] || tail -40 emulator.log' EXIT
 timeout 420 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
 adb shell 'settings put global window_animation_scale 0; settings put global transition_animation_scale 0;
   settings put global animator_duration_scale 0; input keyevent 82'
 
 # Port 80 needs root on the computer. The box is only at port 80, so the test's is too.
 sudo sysctl -q net.ipv4.ip_unprivileged_port_start=80
-timeout 900 python3 tests/emulator.py "$app" "$pictures"
+timeout 900 python3 -u tests/emulator.py "$app" "$pictures"
