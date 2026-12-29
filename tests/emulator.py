@@ -179,10 +179,16 @@ def mobile_is_default():
     return re.search(r"MOBILE|CELLULAR", default_network().split("lp{")[0]) is not None
 
 
-def set_up_networks():
+def as_root():
+    if shell("id -u").strip() == "0":
+        return True
     adb("root")
-    time.sleep(3)
-    adb("wait-for-device")
+    return False
+
+
+def set_up_networks():
+    # Just after it starts, a phone can drop its connection to the computer for a moment. "adb root" does too.
+    until("the phone takes commands as root", as_root, 60)
     shell("svc data enable")
     shell("svc wifi disable")
     until("mobile data works", mobile_is_default, 120)
@@ -222,6 +228,18 @@ def save(button, name, whole):
     assert hashlib.sha256(whole).hexdigest() in sums, f"{name} isn't the same as on the box: {sums}"
     assert name in sums, f"The file has another name: {sums}"
     tap("close")
+
+
+def in_front():
+    """The app that's on the screen."""
+    found = re.search(r"(?:mResumedActivity|topResumedActivity|ResumedActivity).*? ([\w.]+)/", shell("dumpsys activity activities"))
+    return found.group(1) if found else ""
+
+
+def handed_over():
+    """The addresses that apps gave to the phone to open. Newer Androids shorten them to the site's name."""
+    log = adb("logcat", "-d", "-s", "ActivityTaskManager:I", "ActivityManager:I")
+    return re.findall(r"START u0 .*android\.intent\.action\.VIEW.* dat=(\S+)", log)
 
 
 def what_happened(pictures):
@@ -296,9 +314,28 @@ def main():
         shell(f"monkey -p {APP} -c android.intent.category.LAUNCHER 1")
         until("without Wi-Fi, it says which one to join", lambda: find("Join the Faya Spot"))
         pictures.take("4-no-wifi")
+
+        # Chrome's welcome screens would be in the way of the page.
+        shell("settings put global debug_app com.android.chrome; "
+              "echo 'chrome --disable-fre --no-first-run' > /data/local/tmp/chrome-command-line")
+        tap("Privacy policy")
+        until("the privacy policy is handed to the browser",
+              lambda: in_front() != APP and any(link.startswith("http://faya.spot/") for link in handed_over()), 40)
+        # Not a check: the page is on the internet, so it can be away while the app is fine.
+        time.sleep(15)
+        print("In front:", in_front(), "- handed over:", handed_over()[-1])
+        print("The browser shows:", " | ".join(words for words, _, _ in screen())[:600])
+        pictures.take("5-privacy-policy")
+        shell("svc data disable")
+        shell(f"monkey -p {APP} -c android.intent.category.LAUNCHER 1")
+        until("the phone has no network", lambda: not default_network(), 40)
+        tap("Privacy policy")
+        time.sleep(4)
+        assert in_front() == APP, "Without a network, the policy's page can't open, so the app should say so and stay"
+        shell("svc data enable")
         shell("cmd uimode night yes", check=False)
         time.sleep(2)
-        pictures.take("5-no-wifi-dark")
+        pictures.take("6-no-wifi-dark")
     except Exception:
         what_happened(pictures)
         raise

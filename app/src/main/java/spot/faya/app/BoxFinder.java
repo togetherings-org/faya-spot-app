@@ -115,6 +115,22 @@ final class BoxFinder {
         return wifi != null;
     }
 
+    /**
+     * Whether the phone's browser can reach the public faya.spot. Other apps use the phone's main network, which is
+     * mobile data while the box's Wi-Fi has no internet, unless mobile data is off.
+     *
+     * @param address the box that the phone is on now, or null
+     */
+    boolean browserHasInternet(String address) {
+        Network main = connectivity.getActiveNetwork();
+        NetworkCapabilities can = main == null ? null : connectivity.getNetworkCapabilities(main);
+        if (can == null || !can.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)) {
+            return false;
+        }
+        // A box can answer Android's check for the internet itself, so that phones stay on its Wi-Fi.
+        return !(main.equals(wifi) && Box.hidesPublicSite(address));
+    }
+
     /** Looks for a box on the Wi-Fi the phone is on now. */
     void look() {
         main.removeCallbacks(noWifi);

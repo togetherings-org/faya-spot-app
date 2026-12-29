@@ -9,4 +9,5 @@ The first version, for testing.
 - Files from the box, and files that its pages make (such as the PDF tools'), are saved where the person chooses. Pages can take
   files from the phone.
 - Links to the internet open in the phone's browser.
+- A link to the privacy policy, at the bottom of the app's own screens. It opens in the phone's browser.
 - Light and dark, like the phone.
