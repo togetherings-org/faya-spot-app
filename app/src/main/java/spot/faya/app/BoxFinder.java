@@ -1,6 +1,5 @@
 package spot.faya.app;
 
-import android.annotation.TargetApi;
 import android.content.Context;
 import android.content.pm.PackageManager;
 import android.net.ConnectivityManager;
@@ -204,8 +203,10 @@ final class BoxFinder {
      * Asks Android to join a box's Wi-Fi, for this app only. Android asks the person about it, at least the first time.
      * Only ever call it because someone pressed Connect.
      */
-    @TargetApi(Build.VERSION_CODES.Q)
     void join(String name) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            return;
+        }
         letGo();
         search++;
         main.removeCallbacks(noWifi);
