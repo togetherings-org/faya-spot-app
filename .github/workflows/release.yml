@@ -23,7 +23,7 @@ jobs:
       - name: Check the tag matches the version
         run: |
           test "v$(cat VERSION)" = "$TAG" || { echo "::error::Tag $TAG doesn't match VERSION, $(cat VERSION)"; exit 1; }
-      - uses: actions/setup-java@v5
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 21
