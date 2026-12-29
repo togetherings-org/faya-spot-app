@@ -81,6 +81,13 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
                 android:minWidth="240dp" />
+
+            <Button
+                android:id="@+id/status_last"
+                style="@style/PlainButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minWidth="240dp" />
         </LinearLayout>
 
         <!-- Google Play asks for this inside the app. The policy itself is only online (faya-spot, site/app/privacy). -->

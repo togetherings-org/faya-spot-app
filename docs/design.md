@@ -22,6 +22,29 @@ back, the app binds to it and looks for the box again. It has to bind first: an 
 connection, even one that names another network. Until it finds a box there, the pages are held (`setBlockNetworkLoads`), since it may be
 a Wi-Fi with internet.
 
+### Joining the Wi-Fi
+
+From Android 10, **Connect to Faya Spot** joins the box's Wi-Fi without the phone's settings (`BoxFinder.join`). It asks Android for the
+open Wi-Fi called "Faya Spot" (`WifiNetworkSpecifier`), a box's name for its Wi-Fi unless its owner changes it.
+
+- **Only when someone presses the button** (decided). The app never joins by itself, not even a box it knows. When the Wi-Fi goes, the
+  app lets go of its request, because Android could otherwise join or ask again later.
+- **Android asks first,** and the app can't skip that. On newer Androids it may ask only the first time.
+- **The Wi-Fi is only for this app.** Android gives it no internet and hides it from other apps, so there's no question about a Wi-Fi
+  with no internet. Android also stops looking for other Wi-Fi, so the phone shouldn't go back to a home Wi-Fi while the app is open.
+- **The phone leaves it when the app closes,** and goes back to its own Wi-Fi. A browser can't use this Wi-Fi.
+- **The phone's own Wi-Fi, meanwhile:** up to Android 11, and on later phones that can only be on one Wi-Fi, the phone leaves it.
+- **A Wi-Fi that was joined in the settings** works as before. The button only shows while there's no box.
+- **No location.** To learn which box's Wi-Fi it was, the app would need the phone's location, so it doesn't. It learns that from the box
+  itself later (#3).
+- **With Wi-Fi off,** Android refuses at once, and an app can't turn it on, so the button opens the phone's Wi-Fi settings.
+- **A box whose Wi-Fi has a password or another name** needs the settings. So do all boxes before Android 10. When the button finds nothing,
+  the app says that the name may be different, and offers the settings. Once the phone is on a box's Wi-Fi, the app finds the box
+  whatever the Wi-Fi is called.
+
+We read this in Android's source (LineageOS's copy of `WifiNetworkFactory` and `ClientModeImpl` for Android 10, 11, 13, and 16, December
+2026). `tests/emulator.py` tries it on Android 11 and 16, with the phone's location off.
+
 ### Names
 
 The web view looks names up on the network the app is bound to. We read this in the source, since it's the part most likely to go
@@ -53,6 +76,8 @@ all, the app says to set private DNS to Automatic.
 - **Pages' own files:** the PDF tools make files in the page (`blob:` addresses), which web views can't save. `assets/page.js` hands them to
   the app in parts.
 - **No backup:** Android would copy people's sign-ins to the box into their Google account.
+- **English and French.** It follows the phone's language, and English is for every other one. From Android 13, people can choose the app's
+  language in its settings. The French has the same words as the French pages at `faya.spot`.
 - **Links to the internet leave the app,** and open in the phone's browser over mobile data.
 - **The privacy policy is a link,** at the bottom of the app's own screens, to the page at `faya.spot/app/privacy` (faya-spot's
   `docs/app-page.md`). Google Play asks for one inside the app.
@@ -62,7 +87,6 @@ all, the app says to set private DNS to Automatic.
 
 ## Can't do yet
 
-- **Join the Wi-Fi itself** ([#2](https://github.com/togetherings-org/faya-spot-app/issues/2)).
 - **Tell one box from another,** by name or for sign-ins ([#3](https://github.com/togetherings-org/faya-spot-app/issues/3)). A sign-in from one box is sent
   to the next, since they share an address.
 - **Tell a real box from a fake one** ([#4](https://github.com/togetherings-org/faya-spot-app/issues/4)). A browser can't either.
@@ -71,4 +95,3 @@ all, the app says to set private DNS to Automatic.
 - **Save while closed.** A file stops saving if Android closes the app.
 - **Save files that a form sends back,** or files made inside a Kolibri lesson's frame.
 - **iPhones.** They'd need an app of their own.
-- **Any language but English.**

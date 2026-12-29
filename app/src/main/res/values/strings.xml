@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Faya Spot</string>
+    <string name="app_name" translatable="false">Faya Spot</string>
+    <!-- The name a box's Wi-Fi starts with (faya-spot's local_vars.example.yml). The Connect button joins only this one, and an
+         owner may have changed it, so the words below never say that every box has it. -->
+    <string name="wifi_name" translatable="false">Faya Spot</string>
 
     <!-- The screen people see until the box's pages open. "Wi‑Fi" has a hyphen that never ends a line. -->
     <string name="looking_title">Looking for your Faya Spot…</string>
@@ -8,10 +11,17 @@
 
     <string name="no_wifi_title">Join the Faya Spot\'s Wi‑Fi</string>
     <string name="no_wifi_words">It\'s usually called “Faya Spot”. You can leave mobile data on.</string>
-    <string name="no_wifi_more">Your phone may say that this Wi‑Fi has no internet. That\'s normal: choose to stay connected.</string>
+    <string name="no_wifi_more">Your phone may say that this Wi‑Fi has no internet. That\'s normal: choose to stay connected. If it asks for how long, choose always.</string>
+
+    <string name="connect">Connect to Faya Spot</string>
+    <string name="wifi_is_off">Turn on Wi‑Fi, then press the button again</string>
+    <string name="joining_title">Connecting to your Faya Spot…</string>
+    <string name="joining_words">If your phone asks, choose to connect.</string>
+    <string name="not_joined_title">Your phone didn\'t connect</string>
+    <string name="not_joined_words">This button looks for a Wi‑Fi called “Faya Spot”. If yours has another name, join it in the Wi‑Fi settings. If not, move closer to the box and try again.</string>
 
     <string name="not_a_box_title">This Wi‑Fi isn\'t a Faya Spot</string>
-    <string name="not_a_box_words">Join the Wi‑Fi called “Faya Spot”. If you\'re on it already, move closer to the box and try again.</string>
+    <string name="not_a_box_words">Join the Faya Spot\'s Wi‑Fi, usually called “Faya Spot”. If you\'re on it already, move closer to the box and try again.</string>
 
     <string name="lost_title">You left the Faya Spot\'s Wi‑Fi</string>
     <string name="lost_words">Join it again, and your page comes back.</string>

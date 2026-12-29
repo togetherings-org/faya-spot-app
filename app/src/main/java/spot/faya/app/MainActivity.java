@@ -44,10 +44,10 @@ public final class MainActivity extends Activity implements BoxFinder.Listener {
     /** A Wi-Fi can drop out for a moment, so wait a little before saying that it's gone. */
     private static final int LOST_AFTER_MS = 2500;
 
-    private enum Screen { LOOKING, NO_WIFI, NOT_A_BOX, LOST, PAGE_FAILED, PAGES }
+    private enum Screen { LOOKING, NO_WIFI, JOINING, NOT_JOINED, NOT_A_BOX, LOST, PAGE_FAILED, PAGES }
 
     private final Handler main = new Handler(Looper.getMainLooper());
-    private final Runnable sayLost = () -> show(Screen.LOST);
+    private final Runnable sayLost = this::onNoWifi;
 
     private BoxFinder finder;
     private FileSaver saver;
@@ -168,6 +168,18 @@ public final class MainActivity extends Activity implements BoxFinder.Listener {
         // someone typed, over mobile data to the public faya.spot.
         holdPages(true);
         main.postDelayed(sayLost, LOST_AFTER_MS);
+    }
+
+    @Override
+    public void onJoining() {
+        main.removeCallbacks(sayLost);
+        holdPages(true);
+        show(Screen.JOINING);
+    }
+
+    @Override
+    public void onNotJoined() {
+        show(Screen.NOT_JOINED);
     }
 
     @Override
@@ -425,27 +437,35 @@ public final class MainActivity extends Activity implements BoxFinder.Listener {
         }
         getLayoutInflater().inflate(R.layout.status, statusPlace);
         button(R.id.status_privacy, R.string.privacy_policy, this::openPrivacyPolicy);
-        findViewById(R.id.status_progress).setVisibility(next == Screen.LOOKING ? View.VISIBLE : View.GONE);
+        findViewById(R.id.status_progress).setVisibility(
+                next == Screen.LOOKING || next == Screen.JOINING ? View.VISIBLE : View.GONE);
+        button(R.id.status_main, 0, null);
+        button(R.id.status_other, 0, null);
+        button(R.id.status_last, 0, null);
         switch (next) {
             case LOOKING:
                 words(R.string.looking_title, R.string.looking_words, 0);
-                button(R.id.status_main, 0, null);
-                button(R.id.status_other, 0, null);
                 break;
             case NO_WIFI:
                 words(R.string.no_wifi_title, R.string.no_wifi_words, R.string.no_wifi_more);
-                button(R.id.status_main, R.string.open_wifi, this::openWifiSettings);
-                button(R.id.status_other, 0, null);
+                waysToJoin();
+                break;
+            case JOINING:
+                words(R.string.joining_title, R.string.joining_words, 0);
+                button(R.id.status_other, R.string.cancel, finder::cancelJoin);
+                break;
+            case NOT_JOINED:
+                words(R.string.not_joined_title, R.string.not_joined_words, 0);
+                waysToJoin();
                 break;
             case NOT_A_BOX:
                 words(R.string.not_a_box_title, R.string.not_a_box_words, hintWords());
-                button(R.id.status_main, R.string.open_wifi, this::openWifiSettings);
-                button(R.id.status_other, R.string.try_again, finder::look);
+                waysToJoin();
+                button(R.id.status_last, R.string.try_again, finder::look);
                 break;
             case LOST:
                 words(R.string.lost_title, R.string.lost_words, R.string.no_wifi_more);
-                button(R.id.status_main, R.string.open_wifi, this::openWifiSettings);
-                button(R.id.status_other, 0, null);
+                waysToJoin();
                 break;
             default:
                 words(R.string.page_failed_title, R.string.page_failed_words, 0);
@@ -482,6 +502,25 @@ public final class MainActivity extends Activity implements BoxFinder.Listener {
         if (words != 0) {
             button.setText(words);
             button.setOnClickListener(view -> press.run());
+        }
+    }
+
+    /** Connect, where the app can do that itself, and the phone's Wi-Fi settings, which also have other boxes' Wi-Fi. */
+    private void waysToJoin() {
+        if (finder.canJoin()) {
+            button(R.id.status_main, R.string.connect, this::connect);
+            button(R.id.status_other, R.string.open_wifi, this::openWifiSettings);
+        } else {
+            button(R.id.status_main, R.string.open_wifi, this::openWifiSettings);
+        }
+    }
+
+    private void connect() {
+        if (finder.wifiIsOn()) {
+            finder.join(getString(R.string.wifi_name));
+        } else {
+            toast(R.string.wifi_is_off);
+            openWifiSettings();
         }
     }
 

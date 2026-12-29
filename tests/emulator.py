@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Tries the app on an Android emulator, with a pretend box, and mobile data on.
 
+    ./gradlew assembleDebug -PwifiName=AndroidWifi
     python3 tests/emulator.py app/build/outputs/apk/debug/app-debug.apk pictures/
 
 The emulator has Wi-Fi and mobile data. This makes its Wi-Fi like a box's: no internet, and its own answer for
 faya.spot. It then keeps mobile data away from the pretend box, so a page can only open if it went over the Wi-Fi.
+The emulator's Wi-Fi can't be called "Faya Spot", so the build has its name instead, for the Connect button.
 Needs one running emulator with a "google_apis" image (it needs `adb root`), Linux, and sudo for port 80.
 """
 
@@ -196,11 +198,11 @@ def set_up_networks():
     print("Mobile data is", mobile)
     for rule in (
         # The box's Wi-Fi: only the box, and its own DNS whatever the server asked.
-        f"iptables -t nat -I OUTPUT -o wlan0 -p udp --dport 53 -j DNAT --to-destination {HOST}:{DNS_PORT}",
-        "iptables -I OUTPUT -o wlan0 -j REJECT",
-        "iptables -I OUTPUT -o wlan0 -p udp --dport 67 -j ACCEPT",
-        f"iptables -I OUTPUT -o wlan0 -d {HOST} -j ACCEPT",
-        "ip6tables -I OUTPUT -o wlan0 -j DROP",
+        f"iptables -t nat -I OUTPUT -o wlan+ -p udp --dport 53 -j DNAT --to-destination {HOST}:{DNS_PORT}",
+        "iptables -I OUTPUT -o wlan+ -j REJECT",
+        "iptables -I OUTPUT -o wlan+ -p udp --dport 67 -j ACCEPT",
+        f"iptables -I OUTPUT -o wlan+ -d {HOST} -j ACCEPT",
+        "ip6tables -I OUTPUT -o wlan+ -j DROP",
         # Mobile data: everything but the box.
         f"iptables -I OUTPUT -o {mobile} -d {HOST} -p tcp --dport 80 -j REJECT",
     ):
@@ -210,10 +212,14 @@ def set_up_networks():
     until("the phone uses mobile data, not the Wi-Fi", mobile_is_default, 90)
 
 
+def version():
+    return int(shell("getprop ro.build.version.sdk"))
+
+
 def join_wifi():
     """As someone does in the settings. Newer Androids don't go back by themselves to a Wi-Fi that had no internet."""
     shell("svc wifi enable")
-    if int(shell("getprop ro.build.version.sdk")) >= 30:
+    if version() >= 30:
         time.sleep(3)
         shell("cmd wifi connect-network AndroidWifi open")
 
@@ -222,8 +228,18 @@ def save(button, name, whole):
     """Presses a button that saves a file, chooses the place Android offers, and checks what was saved."""
     shell("rm -f /sdcard/Download/*file*", check=False)
     tap(button)
-    tap("save", 60)
-    until(f"{name} is saved", lambda: find(f"{name} is saved"), 60)
+    until("Android asks where to save it", lambda: find("save"), 60)
+
+    def saved():
+        """Its button can miss a tap while its list still loads, so tap for as long as it's there."""
+        for words, x, y in screen():
+            if f"{name} is saved" in words:
+                return True
+            if words.lower() == "save":
+                shell(f"input tap {x} {y}")
+        return False
+
+    until(f"{name} is saved", saved, 60)
     sums = shell("sha256sum /sdcard/Download/*file*")
     assert hashlib.sha256(whole).hexdigest() in sums, f"{name} isn't the same as on the box: {sums}"
     assert name in sums, f"The file has another name: {sums}"
@@ -240,6 +256,93 @@ def handed_over():
     """The addresses that apps gave to the phone to open. Newer Androids shorten them to the site's name."""
     log = adb("logcat", "-d", "-s", "ActivityTaskManager:I", "ActivityManager:I")
     return re.findall(r"START u0 .*android\.intent\.action\.VIEW.* dat=(\S+)", log)
+
+
+def open_app():
+    shell(f"monkey -p {APP} -c android.intent.category.LAUNCHER 1")
+
+
+def on_a_wifi():
+    return re.search(r"NetworkAgentInfo.*(WIFI\S* CONNECTED|type: WIFI\[.*?state: CONNECTED)", networks()) is not None
+
+
+def connect_button(pictures):
+    """The app joins the Wi-Fi itself, from Android 10. It starts and ends without Wi-Fi, on the app's first screen."""
+    # The app never asks for the phone's location, so joining has to work with location off too.
+    shell("settings put secure location_mode 0")
+    time.sleep(3)
+    if find("No location access"):  # newer Androids say what location is for when it goes off
+        tap("Close")
+    tap("Connect to Faya Spot")
+    until("with Wi-Fi off, it opens the phone's Wi-Fi settings", lambda: in_front() != APP, 20)
+    shell("input keyevent HOME")
+    open_app()
+    until("the app is back", lambda: in_front() == APP, 20)
+
+    # Nobody has joined this Wi-Fi in the settings, so the phone can't join it by itself.
+    for line in shell("cmd wifi list-networks").splitlines()[1:]:
+        if line.split() and line.split()[0].isdigit():
+            shell(f"cmd wifi forget-network {line.split()[0]}")
+    shell("svc wifi enable")
+    time.sleep(10)
+    assert not on_a_wifi(), "The phone joined a Wi-Fi by itself, so this can't show that the app does"
+
+    tap("Connect to Faya Spot")
+    until("Android asks about it", lambda: in_front() != APP and find("cancel"), 60)
+    pictures.take("5-android-asks")
+    print("Android's question:", " | ".join(words for words, _, _ in screen())[:400])
+    tap("cancel")
+    until("after a no, the app says that the phone didn't connect", lambda: find("t connect"), 30)
+    assert find("another name") and find("Open Wi"), "It should say how to join a Wi-Fi with another name"
+    pictures.take("6-not-connected")
+
+    tap("Connect to Faya Spot")
+
+    def agreed():
+        if in_front() == APP:
+            return find("Pretend box home")
+        for words, x, y in screen():
+            if words.lower() == "connect":
+                shell(f"input tap {x} {y}")
+        return None
+
+    until("the page opens over the Wi-Fi that the app joined", agreed, 120)
+    assert mobile_is_default(), "The phone should still use mobile data for everything else"
+    pictures.take("7-connected")
+    save("Get the kept file", "kept file.txt", KEPT)
+
+    # With the screen off and on again, and with another app in front, the Wi-Fi stays.
+    shell("input keyevent HOME; input keyevent SLEEP")
+    time.sleep(20)
+    shell("input keyevent WAKEUP; wm dismiss-keyguard")
+    open_app()
+    since = len(Box.seen)
+    until("after sleep, the page still talks to the box", lambda: any(path == "/ping" for path, _ in Box.seen[since:]), 20)
+
+    shell(f"am force-stop {APP}")
+    until("the phone leaves the Wi-Fi when the app closes", lambda: not on_a_wifi(), 40)
+    open_app()
+    tap("Connect to Faya Spot")
+    time.sleep(6)
+    print("The second time, Android", "asks again" if in_front() != APP else "doesn't ask")
+    until("the page opens the second time too", agreed, 120)
+    shell("svc wifi disable")
+    until("it says when this Wi-Fi is gone", lambda: find("You left the Faya Spot"))
+    shell("svc wifi enable")
+    time.sleep(20)
+    assert not on_a_wifi() and in_front() == APP, "The app may only join when someone presses the button"
+    shell(f"am force-stop {APP}; svc wifi disable")
+    time.sleep(3)
+    open_app()
+
+
+def in_french(pictures):
+    """From Android 13, each app can have its own language."""
+    shell(f"cmd locale set-app-locales {APP} --user 0 --locales fr-FR")
+    until("the app speaks French", lambda: find("Se connecter au Faya Spot"), 30)
+    pictures.take("8-french")
+    shell(f"cmd locale set-app-locales {APP} --user 0 --locales en-US")
+    until("the app speaks English again", lambda: find("Connect to Faya Spot"), 30)
 
 
 def what_happened(pictures):
@@ -272,7 +375,7 @@ def main():
     try:
         set_up_networks()
         adb("install", "-r", app, timeout=180)
-        shell(f"monkey -p {APP} -c android.intent.category.LAUNCHER 1")
+        open_app()
         until("the home page is asked for by the app's web view",
               lambda: any(path == "/home/" and "; wv" in agent for path, agent in Box.seen), 90)
         until("the home page shows", lambda: find("Pretend box home"))
@@ -311,9 +414,15 @@ def main():
         shell(f"am force-stop {APP}")
         shell("svc wifi disable")
         time.sleep(3)
-        shell(f"monkey -p {APP} -c android.intent.category.LAUNCHER 1")
+        open_app()
         until("without Wi-Fi, it says which one to join", lambda: find("Join the Faya Spot"))
         pictures.take("4-no-wifi")
+        if version() >= 29:
+            connect_button(pictures)
+        else:
+            assert not find("Connect to Faya Spot"), "Before Android 10, only the phone's settings can join a Wi-Fi"
+        if version() >= 33:
+            in_french(pictures)
 
         # Chrome's welcome screens would be in the way of the page.
         shell("settings put global debug_app com.android.chrome; "
@@ -325,9 +434,9 @@ def main():
         time.sleep(15)
         print("In front:", in_front(), "- handed over:", handed_over()[-1])
         print("The browser shows:", " | ".join(words for words, _, _ in screen())[:600])
-        pictures.take("5-privacy-policy")
+        pictures.take("9-privacy-policy")
         shell("svc data disable")
-        shell(f"monkey -p {APP} -c android.intent.category.LAUNCHER 1")
+        open_app()
         until("the phone has no network", lambda: not default_network(), 40)
         tap("Privacy policy")
         time.sleep(4)
@@ -335,7 +444,7 @@ def main():
         shell("svc data enable")
         shell("cmd uimode night yes", check=False)
         time.sleep(2)
-        pictures.take("6-no-wifi-dark")
+        pictures.take("10-no-wifi-dark")
     except Exception:
         what_happened(pictures)
         raise

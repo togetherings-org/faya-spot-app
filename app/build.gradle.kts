@@ -17,6 +17,9 @@ android {
     buildToolsVersion = "36.0.0"
     // The app is plain Java with no libraries, which keeps it small and quick on old phones.
     enableKotlin = false
+    buildFeatures {
+        resValues = true
+    }
 
     defaultConfig {
         // The app's permanent ID. It can't change once people have the app (docs/releases.md).
@@ -45,6 +48,8 @@ android {
             // Its own ID and name, so a test build and the real app can be on one phone.
             applicationIdSuffix = ".test"
             versionNameSuffix = "-test"
+            // The emulators' Wi-Fi has a name of its own, which the Connect button must look for there (check.yml).
+            providers.gradleProperty("wifiName").orNull?.let { resValue("string", "wifi_name", it) }
         }
         release {
             // Not signed here: the Release workflow signs it (docs/releases.md).
