@@ -455,7 +455,7 @@ public final class MainActivity extends Activity implements BoxFinder.Listener {
                 button(R.id.status_other, R.string.cancel, finder::cancelJoin);
                 break;
             case NOT_JOINED:
-                words(R.string.not_joined_title, R.string.not_joined_words, R.string.no_wifi_more);
+                words(R.string.not_joined_title, R.string.not_joined_words, 0);
                 waysToJoin();
                 break;
             case NOT_A_BOX:
