@@ -323,7 +323,8 @@ def main():
               lambda: in_front() != APP and any(link.startswith("http://faya.spot/") for link in handed_over()), 40)
         # Not a check: the page is on the internet, so it can be away while the app is fine.
         time.sleep(15)
-        print("The policy's page shows over mobile data:", "yes" if find("We collect nothing about you") else "not seen")
+        print("In front:", in_front(), "- handed over:", handed_over()[-1])
+        print("The browser shows:", " | ".join(words for words, _, _ in screen())[:600])
         pictures.take("5-privacy-policy")
         shell("svc data disable")
         shell(f"monkey -p {APP} -c android.intent.category.LAUNCHER 1")
