@@ -10,7 +10,7 @@ The first version, for testing.
 - When there's no box, it says what to do: which Wi-Fi to join, or that a VPN or private DNS is in the way.
 - Files from the box, and files that its pages make (such as the PDF tools'), are saved where the person chooses. Pages can take
   files from the phone.
-- Links to the internet open in the phone's browser.
+- Links to the internet open in the phone's browser. Links that name an app, such as the app store's button for F-Droid, open in that app.
 - A link to the privacy policy, at the bottom of the app's own screens. It opens in the phone's browser.
 - Light and dark, like the phone.
 - English and French.

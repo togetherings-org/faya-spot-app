@@ -47,7 +47,7 @@ public class BoxTest {
     public void onlyKnownKindsOfLinksAreHandedOver() {
         assertTrue(Box.isOutsideLink("https"));
         assertTrue(Box.isOutsideLink("mailto"));
-        assertFalse(Box.isOutsideLink("intent"));
+        assertFalse("handled by itself, and never inside another one", Box.isOutsideLink("intent"));
         assertFalse(Box.isOutsideLink("file"));
         assertFalse(Box.isOutsideLink("content"));
         assertFalse(Box.isOutsideLink("javascript"));
