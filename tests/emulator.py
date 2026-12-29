@@ -270,6 +270,9 @@ def connect_button(pictures):
     """The app joins the Wi-Fi itself, from Android 10. It starts and ends without Wi-Fi, on the app's first screen."""
     # The app never asks for the phone's location, so joining has to work with location off too.
     shell("settings put secure location_mode 0")
+    time.sleep(3)
+    if find("No location access"):  # newer Androids say what location is for when it goes off
+        tap("Close")
     tap("Connect to Faya Spot")
     until("with Wi-Fi off, it opens the phone's Wi-Fi settings", lambda: in_front() != APP, 20)
     shell("input keyevent BACK")
