@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A box has no internet, so it can't have HTTPS. Plain HTTP is allowed for a box's own addresses and nothing else.
+     Keep this list the same as Box.HOSTS. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">faya.spot</domain>
+        <domain includeSubdomains="false">www.faya.spot</domain>
+        <domain includeSubdomains="false">box.lan</domain>
+        <domain includeSubdomains="false">faya.local</domain>
+        <domain includeSubdomains="false">10.10.10.10</domain>
+    </domain-config>
+</network-security-config>

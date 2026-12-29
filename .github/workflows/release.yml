@@ -1,0 +1,49 @@
+# When a release is published (tag vX.Y.Z, the same as VERSION), builds the app, signs it, and attaches it.
+# The key is in the "release" environment's secrets (docs/signing-key.md). Pull requests can't reach it.
+name: Release
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build, sign, and attach the app
+    runs-on: ubuntu-latest
+    environment: release
+    env:
+      TAG: ${{ github.event.release.tag_name }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.release.tag_name }}
+      - name: Check the tag matches the version
+        run: |
+          test "v$(cat VERSION)" = "$TAG" || { echo "::error::Tag $TAG doesn't match VERSION, $(cat VERSION)"; exit 1; }
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Build it, unsigned
+        run: ./gradlew --no-daemon testDebugUnitTest assembleRelease
+      - name: Get the signing program
+        # Version 34: F-Droid can't copy signatures made by newer ones (docs/releases.md).
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;34.0.0" > /dev/null || true
+      - name: Sign it
+        env:
+          SIGNING_KEY_BASE64: ${{ secrets.SIGNING_KEY_BASE64 }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+        run: tools/sign.sh app/build/outputs/apk/release/app-release-unsigned.apk "dist/faya-spot-app-$(cat VERSION).apk"
+      - name: Attach it to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          (cd dist && sha256sum ./*.apk > SHA256SUMS)
+          gh release upload "$TAG" dist/*.apk dist/SHA256SUMS --clobber
+          if [ -z "$(gh release view "$TAG" --json body --jq .body)" ]; then
+            awk -v v="$(cat VERSION)" '$0 == "## " v {f=1; next} /^## / {f=0} f' CHANGELOG.md > notes.md
+            gh release edit "$TAG" --notes-file notes.md
+          fi
