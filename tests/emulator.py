@@ -36,6 +36,8 @@ body{font:20px sans-serif;margin:24px}button,a{display:block;font:inherit;paddin
 <a href="/kept">Get the kept file</a>
 <button onclick="make()">Make a file</button>
 <a href="/other/">Another page</a>
+<a href="intent://named.example/#http://faya.spot/fdroid/repo?fingerprint=AB#Intent;scheme=https;package=com.android.chrome;end">Named app</a>
+<a href="intent://missing.example/#Intent;scheme=https;package=org.example.missing;end">Missing app</a>
 <script>
 // Like Kolibri, which keeps talking to the box while a page is open.
 setInterval(function () { fetch("/ping").catch(function () {}); }, 1000);
@@ -374,6 +376,9 @@ def main():
     threading.Thread(target=names, daemon=True).start()
     try:
         set_up_networks()
+        # Chrome's welcome screens would be in the way of the pages it opens.
+        shell("settings put global debug_app com.android.chrome; "
+              "echo 'chrome --disable-fre --no-first-run' > /data/local/tmp/chrome-command-line")
         adb("install", "-r", app, timeout=180)
         open_app()
         until("the home page is asked for by the app's web view",
@@ -390,6 +395,16 @@ def main():
         until("the next page shows", lambda: find("Another page here"))
         shell("input keyevent BACK")
         until("Back goes to the page before", lambda: find("Pretend box home"))
+
+        tap("Missing app")
+        time.sleep(4)
+        assert in_front() == APP, "A link for an app that isn't there should leave the page open"
+        tap("Named app")
+        until("a link that names an app opens in that app",
+              lambda: in_front() == "com.android.chrome" and any(link.startswith("https://named.example/") for link in handed_over()), 40)
+        shell("am force-stop com.android.chrome")
+        open_app()
+        until("the page is still there", lambda: find("Pretend box home"))
 
         shell("svc wifi disable")
         until("it says when the Wi-Fi is gone", lambda: find("You left the Faya Spot"))
@@ -424,9 +439,6 @@ def main():
         if version() >= 33:
             in_french(pictures)
 
-        # Chrome's welcome screens would be in the way of the page.
-        shell("settings put global debug_app com.android.chrome; "
-              "echo 'chrome --disable-fre --no-first-run' > /data/local/tmp/chrome-command-line")
         tap("Privacy policy")
         until("the privacy policy is handed to the browser",
               lambda: in_front() != APP and any(link.startswith("http://faya.spot/") for link in handed_over()), 40)

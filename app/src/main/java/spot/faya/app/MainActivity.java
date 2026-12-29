@@ -34,6 +34,7 @@ import android.window.OnBackInvokedDispatcher;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.net.URISyntaxException;
 
 /** The app's one screen: the box's pages, or what to do to get to them. */
 public final class MainActivity extends Activity implements BoxFinder.Listener {
@@ -303,6 +304,10 @@ public final class MainActivity extends Activity implements BoxFinder.Listener {
     }
 
     private void openOutside(Uri link) {
+        if ("intent".equalsIgnoreCase(link.getScheme())) {
+            openInNamedApp(link);
+            return;
+        }
         if (!Box.isOutsideLink(link.getScheme())) {
             toast(R.string.no_app_for_link);
             return;
@@ -313,6 +318,26 @@ public final class MainActivity extends Activity implements BoxFinder.Listener {
                 toast(R.string.opens_in_browser);
             }
         } catch (ActivityNotFoundException e) {
+            toast(R.string.no_app_for_link);
+        }
+    }
+
+    /**
+     * Android's own kind of link (intent://), which says which app opens an address, such as F-Droid on a box's app store.
+     * Only the address and the app are taken from it, as if someone had shared the link with that app. The rest could reach
+     * parts of apps that pages have no business with.
+     */
+    private void openInNamedApp(Uri link) {
+        try {
+            Intent asked = Intent.parseUri(link.toString(), Intent.URI_INTENT_SCHEME);
+            Uri address = asked.getData();
+            String app = asked.getPackage();
+            if (address == null || app == null || app.equals(getPackageName()) || !Box.isOutsideLink(address.getScheme())) {
+                toast(R.string.no_app_for_link);
+                return;
+            }
+            startActivity(new Intent(Intent.ACTION_VIEW, address).setPackage(app).addCategory(Intent.CATEGORY_BROWSABLE));
+        } catch (URISyntaxException | ActivityNotFoundException | SecurityException e) {
             toast(R.string.no_app_for_link);
         }
     }
