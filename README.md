@@ -14,14 +14,19 @@ box works in any browser, as before.
 
 ## Try a test build
 
-Every pull request has one, for a month:
+GitHub makes one for every change, and keeps it for 30 days. On the phone, in a browser that's signed in to GitHub:
 
-1. On the phone, signed in to GitHub, open the pull request's **Checks** tab, then **Check**.
-2. Under **Artifacts**, get `faya-spot-app-test.apk` and install it. Android asks you to allow your browser to install apps
-   the first time.
+1. Open this repository's [**Check** runs on `main`](https://github.com/togetherings-org/faya-spot-app/actions/workflows/check.yml?query=branch%3Amain).
+   They're also under the **Actions** tab. For a change that isn't merged yet, open its pull request, then **Checks**, then **Check**.
+2. Open the newest one with a green check mark.
+3. Scroll down to **Artifacts**, and tap `faya-spot-app-test.apk`.
+4. Open the file to install it. The first time, Android asks you to allow your browser to install apps.
 
-It's called **Faya Spot test**, and has its own place on the phone beside the real app.
-[`docs/testing.md`](docs/testing.md) says what to try.
+If nothing from the last 30 days is there, open the newest run and choose **Re-run all jobs**, or press **Run workflow** on the page
+in step 1.
+
+It's called **Faya Spot test**, and has its own place on the phone beside the real app. **A newer test build installs over the old one,**
+with no need to uninstall, and people stay signed in. [`docs/testing.md`](docs/testing.md) says what to try.
 
 ## Build it
 
