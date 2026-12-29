@@ -224,6 +224,17 @@ def save(button, name, whole):
     tap("close")
 
 
+def in_front():
+    """The app that's on the screen."""
+    found = re.search(r"(?:mResumedActivity|topResumedActivity|ResumedActivity).*? ([\w.]+)/", shell("dumpsys activity activities"))
+    return found.group(1) if found else ""
+
+
+def opened():
+    """The addresses that apps were opened with. Newer Androids shorten them to the site's name."""
+    return "\n".join(re.findall(r"dat=(\S+)", shell("dumpsys activity activities")))
+
+
 def what_happened(pictures):
     """For a failure: the screen's words and the networks in the log, and a picture and the phone's own log in the artifacts."""
     for what, look in (
@@ -296,6 +307,16 @@ def main():
         shell(f"monkey -p {APP} -c android.intent.category.LAUNCHER 1")
         until("without Wi-Fi, it says which one to join", lambda: find("Join the Faya Spot"))
         pictures.take("4-no-wifi")
+
+        tap("Privacy policy")
+        until("the privacy policy opens in the browser", lambda: in_front() != APP and "faya.spot" in opened(), 40)
+        shell("svc data disable")
+        shell(f"monkey -p {APP} -c android.intent.category.LAUNCHER 1")
+        until("the phone has no network", lambda: not default_network(), 40)
+        tap("Privacy policy")
+        time.sleep(4)
+        assert in_front() == APP, "Without a network, the policy's page can't open, so the app should say so and stay"
+        shell("svc data enable")
         shell("cmd uimode night yes", check=False)
         time.sleep(2)
         pictures.take("5-no-wifi-dark")

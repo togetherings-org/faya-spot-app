@@ -305,6 +305,15 @@ public final class MainActivity extends Activity implements BoxFinder.Listener {
         }
     }
 
+    /** In the phone's browser, since the app only reaches the box, which has no copy. */
+    private void openPrivacyPolicy() {
+        if (finder.browserHasInternet(held ? null : address)) {
+            openOutside(Uri.parse(Box.PRIVACY_POLICY));
+        } else {
+            toast(R.string.privacy_needs_internet);
+        }
+    }
+
     /** What pages ask the browser for: choosing files, and showing a video on the whole screen. */
     private final class PageRequests extends WebChromeClient {
 
@@ -415,6 +424,7 @@ public final class MainActivity extends Activity implements BoxFinder.Listener {
             return;
         }
         getLayoutInflater().inflate(R.layout.status, statusPlace);
+        button(R.id.status_privacy, R.string.privacy_policy, this::openPrivacyPolicy);
         findViewById(R.id.status_progress).setVisibility(next == Screen.LOOKING ? View.VISIBLE : View.GONE);
         switch (next) {
             case LOOKING:

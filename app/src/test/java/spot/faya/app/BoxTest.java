@@ -55,6 +55,14 @@ public class BoxTest {
     }
 
     @Test
+    public void onABoxsWifiThePolicyIsOutOfReach() {
+        assertTrue(Box.hidesPublicSite("faya.spot"));
+        assertTrue(Box.hidesPublicSite("10.10.10.10"));
+        assertFalse("on someone's own network, faya.spot is the public site", Box.hidesPublicSite("faya.local"));
+        assertFalse(Box.hidesPublicSite(null));
+    }
+
+    @Test
     public void everyAddressItTriesIsABoxs() {
         assertTrue(Box.HOSTS.containsAll(Box.ADDRESSES));
     }

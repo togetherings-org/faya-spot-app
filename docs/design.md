@@ -54,6 +54,11 @@ all, the app says to set private DNS to Automatic.
   the app in parts.
 - **No backup:** Android would copy people's sign-ins to the box into their Google account.
 - **Links to the internet leave the app,** and open in the phone's browser over mobile data.
+- **The privacy policy is a link,** at the bottom of the app's own screens, to the page at `faya.spot/app/privacy` (faya-spot's
+  `docs/app-page.md`). Google Play asks for one inside the app.
+  - It opens in the phone's browser, over mobile data. On the box's Wi-Fi, `faya.spot` is the box, which has no copy, so with mobile
+    data off the app says to turn it on.
+  - It starts with `http://`, as every link to `faya.spot` must. The page is the same either way.
 
 ## Can't do yet
 

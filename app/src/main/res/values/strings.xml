@@ -25,6 +25,8 @@
     <string name="open_wifi">Open Wi‑Fi settings</string>
     <string name="try_again">Try again</string>
     <string name="go_home">Go to the home page</string>
+    <string name="privacy_policy">Privacy policy</string>
+    <string name="privacy_needs_internet">The privacy policy is online. Turn on mobile data to read it.</string>
 
     <!-- Links and files. -->
     <string name="opens_in_browser">That link is on the internet, so it opens in your browser</string>

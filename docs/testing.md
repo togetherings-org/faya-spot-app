@@ -26,6 +26,7 @@ An emulator isn't a real phone: phone makers change how Wi-Fi without internet b
 7. In Nextcloud, upload a photo from the phone.
 8. Turn the Wi-Fi off, wait for the message, and turn it on again. The page should come back.
 9. Use the phone for something else for 10 minutes, then go back to the app.
+10. Turn the Wi-Fi off, open the app, and press **Privacy policy**. It should open in the phone's browser.
 
 If the home page doesn't open, say which screen shows, and whether `http://10.10.10.10` opens in Chrome with mobile data **off**.
 That tells a problem with the app from one with the Wi-Fi.
