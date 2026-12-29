@@ -289,6 +289,7 @@ def connect_button(pictures):
     print("Android's question:", " | ".join(words for words, _, _ in screen())[:400])
     tap("cancel")
     until("after a no, the app says that the phone didn't connect", lambda: find("t connect"), 30)
+    assert find("another name") and find("Open Wi"), "It should say how to join a Wi-Fi with another name"
     pictures.take("6-not-connected")
 
     tap("Connect to Faya Spot")

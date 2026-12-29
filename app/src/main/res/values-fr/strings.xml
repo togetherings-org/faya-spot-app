@@ -13,10 +13,10 @@
     <string name="joining_title">Connexion à votre Faya Spot…</string>
     <string name="joining_words">Si votre téléphone vous le demande, acceptez la connexion.</string>
     <string name="not_joined_title">Votre téléphone ne s\'est pas connecté</string>
-    <string name="not_joined_words">Rapprochez-vous du Faya Spot et réessayez, ou choisissez son Wi‑Fi dans les paramètres.</string>
+    <string name="not_joined_words">Ce bouton cherche un Wi‑Fi appelé «\u00A0Faya Spot\u00A0». Si le vôtre a un autre nom, choisissez-le dans les paramètres Wi‑Fi. Sinon, rapprochez-vous du Faya Spot et réessayez.</string>
 
     <string name="not_a_box_title">Ce Wi‑Fi n\'est pas celui d\'un Faya Spot</string>
-    <string name="not_a_box_words">Connectez-vous au Wi‑Fi «\u00A0Faya Spot\u00A0». Si vous y êtes déjà, rapprochez-vous du Faya Spot et réessayez.</string>
+    <string name="not_a_box_words">Connectez-vous au Wi‑Fi du Faya Spot, appelé en général «\u00A0Faya Spot\u00A0». Si vous y êtes déjà, rapprochez-vous du Faya Spot et réessayez.</string>
 
     <string name="lost_title">Vous avez quitté le Wi‑Fi du Faya Spot</string>
     <string name="lost_words">Reconnectez-vous, et votre page reviendra.</string>

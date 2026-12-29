@@ -25,7 +25,7 @@ a Wi-Fi with internet.
 ### Joining the Wi-Fi
 
 From Android 10, **Connect to Faya Spot** joins the box's Wi-Fi without the phone's settings (`BoxFinder.join`). It asks Android for the
-open Wi-Fi called "Faya Spot" (`WifiNetworkSpecifier`), which is what every box's is called.
+open Wi-Fi called "Faya Spot" (`WifiNetworkSpecifier`), a box's name for its Wi-Fi unless its owner changes it.
 
 - **Only when someone presses the button** (decided). The app never joins by itself, not even a box it knows. When the Wi-Fi goes, the
   app lets go of its request, because Android could otherwise join or ask again later.
@@ -38,7 +38,9 @@ open Wi-Fi called "Faya Spot" (`WifiNetworkSpecifier`), which is what every box'
 - **No location.** To learn which box's Wi-Fi it was, the app would need the phone's location, so it doesn't. It learns that from the box
   itself later (#3).
 - **With Wi-Fi off,** Android refuses at once, and an app can't turn it on, so the button opens the phone's Wi-Fi settings.
-- **A box whose Wi-Fi has a password or another name** needs the settings. So do all boxes before Android 10.
+- **A box whose Wi-Fi has a password or another name** needs the settings. So do all boxes before Android 10. When the button finds nothing,
+  the app says that the name may be different, and offers the settings. Once the phone is on a box's Wi-Fi, the app finds the box
+  whatever the Wi-Fi is called.
 
 We read this in Android's source (LineageOS's copy of `WifiNetworkFactory` and `ClientModeImpl` for Android 10, 11, 13, and 16, December
 2026). `tests/emulator.py` tries it on Android 11 and 16, with the phone's location off.
