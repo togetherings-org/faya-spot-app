@@ -1,14 +1,18 @@
 package spot.faya.app;
 
+import android.annotation.TargetApi;
 import android.content.Context;
+import android.content.pm.PackageManager;
 import android.net.ConnectivityManager;
 import android.net.LinkProperties;
 import android.net.Network;
 import android.net.NetworkCapabilities;
 import android.net.NetworkRequest;
+import android.net.wifi.WifiNetworkSpecifier;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.provider.Settings;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -17,6 +21,7 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -27,7 +32,7 @@ import java.util.concurrent.Future;
  *
  * <p>Android keeps using mobile data for everything when a Wi-Fi has no internet, but an app may still use that Wi-Fi if
  * it asks for it. So this asks for "a Wi-Fi network", with or without the internet, and sends its own checks over it.
- * docs/design.md has the whole story.
+ * When someone presses Connect, it also asks Android to join a box's Wi-Fi. docs/design.md has the whole story.
  */
 final class BoxFinder {
 
@@ -46,6 +51,12 @@ final class BoxFinder {
         void onNotABox(Hint hint);
 
         void onLost();
+
+        /** Someone pressed Connect, and Android may be asking them about it. No page may load anything. */
+        void onJoining();
+
+        /** They said no, or Android found no box's Wi-Fi, or couldn't join it. */
+        void onNotJoined();
     }
 
     private static final int CONNECT_MS = 4000;
@@ -56,6 +67,7 @@ final class BoxFinder {
     private static final int NO_WIFI_AFTER_MS = 1500;
     private static final int MOST_BYTES = 512 * 1024;
 
+    private final Context context;
     private final ConnectivityManager connectivity;
     private final Listener listener;
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -63,11 +75,19 @@ final class BoxFinder {
     private final ExecutorService asking = Executors.newFixedThreadPool(Box.ADDRESSES.size());
     private final Runnable noWifi = this::sayNoWifi;
 
+    /** The Wi-Fi in use: the one this app joined, or else the phone's own. */
     private Network wifi;
+    /** The Wi-Fi that the phone is on, whoever chose it. */
+    private Network phones;
+    /** The Wi-Fi that this app joined because someone pressed Connect. The phone leaves it when the app lets go. */
+    private Network joined;
+    /** The wish to join, from the press until the Wi-Fi is gone or there's none. */
+    private Join join;
     /** Counts the searches, so that an old one's answer is never used. Changed on the main thread only. */
     private volatile int search;
 
     BoxFinder(Context context, Listener listener) {
+        this.context = context;
         this.connectivity = context.getSystemService(ConnectivityManager.class);
         this.listener = listener;
     }
@@ -76,22 +96,78 @@ final class BoxFinder {
         @Override
         public void onAvailable(Network network) {
             main.post(() -> {
-                wifi = network;
-                look();
+                phones = network;
+                follow();
             });
         }
 
         @Override
         public void onLost(Network network) {
             main.post(() -> {
-                if (network.equals(wifi)) {
-                    wifi = null;
-                    search++;
-                    listener.onLost();
+                if (network.equals(phones)) {
+                    phones = null;
+                    follow();
                 }
             });
         }
     };
+
+    /** Android's answers to one press of Connect. An older press's answers no longer count. */
+    private final class Join extends ConnectivityManager.NetworkCallback {
+        @Override
+        public void onAvailable(Network network) {
+            main.post(() -> {
+                if (join == this) {
+                    joined = network;
+                    wifi = network;
+                    look();
+                }
+            });
+        }
+
+        @Override
+        public void onLost(Network network) {
+            main.post(() -> {
+                if (join == this) {
+                    // Without this, Android would ask about it again, or join it again, unasked.
+                    letGo();
+                    if (network.equals(phones)) {
+                        phones = null;
+                    }
+                    follow();
+                }
+            });
+        }
+
+        @Override
+        public void onUnavailable() {
+            main.post(() -> {
+                if (join == this) {
+                    letGo();
+                    wifi = phones;
+                    listener.onNotJoined();
+                }
+            });
+        }
+    }
+
+    /** Goes on with the Wi-Fi that's there now, if it's another one. */
+    private void follow() {
+        if (join != null && joined == null) {
+            return; // Phones that can only be on one Wi-Fi leave theirs first, so wait for the answer.
+        }
+        Network now = joined != null ? joined : phones;
+        if (Objects.equals(now, wifi)) {
+            return;
+        }
+        wifi = now;
+        if (now != null) {
+            look();
+        } else {
+            search++;
+            listener.onLost();
+        }
+    }
 
     void start() {
         listener.onLooking();
@@ -106,9 +182,55 @@ final class BoxFinder {
     void stop() {
         search++;
         main.removeCallbacksAndMessages(null);
+        letGo();
         connectivity.unregisterNetworkCallback(callback);
         looking.shutdownNow();
         asking.shutdownNow();
+    }
+
+    /** Whether the app can join a Wi-Fi itself. Before Android 10, only the phone's settings can. */
+    boolean canJoin() {
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+                && context.getPackageManager().hasSystemFeature(PackageManager.FEATURE_WIFI);
+    }
+
+    /** Android joins nothing while Wi-Fi is off, and since Android 10 an app can't turn it on. */
+    boolean wifiIsOn() {
+        int state = Settings.Global.getInt(context.getContentResolver(), Settings.Global.WIFI_ON, 1);
+        return state == 1 || state == 2; // 2: on, in airplane mode
+    }
+
+    /**
+     * Asks Android to join a box's Wi-Fi, for this app only. Android asks the person about it, at least the first time.
+     * Only ever call it because someone pressed Connect.
+     */
+    @TargetApi(Build.VERSION_CODES.Q)
+    void join(String name) {
+        letGo();
+        search++;
+        main.removeCallbacks(noWifi);
+        listener.onJoining();
+        NetworkRequest boxWifi = new NetworkRequest.Builder()
+                .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
+                .setNetworkSpecifier(new WifiNetworkSpecifier.Builder().setSsid(name).build())
+                .build();
+        join = new Join();
+        connectivity.requestNetwork(boxWifi, join);
+    }
+
+    void cancelJoin() {
+        letGo();
+        wifi = phones;
+        look();
+    }
+
+    /** The phone leaves the Wi-Fi that this app joined, and goes back to its own. */
+    private void letGo() {
+        if (join != null) {
+            connectivity.unregisterNetworkCallback(join);
+            join = null;
+            joined = null;
+        }
     }
 
     boolean hasWifi() {

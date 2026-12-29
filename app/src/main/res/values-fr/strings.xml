@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- French, with the same words as the French pages at faya.spot. \u00A0 is a space that never ends a line. -->
+<resources>
+    <string name="looking_title">Recherche de votre Faya Spot…</string>
+    <string name="looking_words">Cela prend quelques secondes.</string>
+
+    <string name="no_wifi_title">Connectez-vous au Wi‑Fi du Faya Spot</string>
+    <string name="no_wifi_words">Il s\'appelle en général «\u00A0Faya Spot\u00A0». Vous pouvez laisser les données mobiles activées.</string>
+    <string name="no_wifi_more">Votre téléphone peut dire que ce Wi‑Fi n\'a pas accès à Internet. C\'est normal\u00A0: choisissez de rester connecté. S\'il demande pour combien de temps, choisissez toujours.</string>
+
+    <string name="connect">Se connecter au Faya Spot</string>
+    <string name="wifi_is_off">Activez le Wi‑Fi, puis appuyez encore sur le bouton</string>
+    <string name="joining_title">Connexion à votre Faya Spot…</string>
+    <string name="joining_words">Si votre téléphone vous le demande, acceptez la connexion.</string>
+    <string name="not_joined_title">Votre téléphone ne s\'est pas connecté</string>
+    <string name="not_joined_words">Rapprochez-vous du Faya Spot et réessayez, ou choisissez son Wi‑Fi dans les paramètres.</string>
+
+    <string name="not_a_box_title">Ce Wi‑Fi n\'est pas celui d\'un Faya Spot</string>
+    <string name="not_a_box_words">Connectez-vous au Wi‑Fi «\u00A0Faya Spot\u00A0». Si vous y êtes déjà, rapprochez-vous du Faya Spot et réessayez.</string>
+
+    <string name="lost_title">Vous avez quitté le Wi‑Fi du Faya Spot</string>
+    <string name="lost_words">Reconnectez-vous, et votre page reviendra.</string>
+
+    <string name="page_failed_title">Cette page ne s\'est pas ouverte</string>
+    <string name="page_failed_words">Le Faya Spot est là, mais cette page n\'a pas répondu.</string>
+
+    <string name="hint_vpn">Un VPN est activé. Désactivez-le pour ouvrir le Faya Spot.</string>
+    <string name="hint_private_dns">Le DNS privé est activé. Cherchez «\u00A0DNS privé\u00A0» dans les paramètres et choisissez Automatique.</string>
+
+    <string name="open_wifi">Ouvrir les paramètres Wi‑Fi</string>
+    <string name="try_again">Réessayer</string>
+    <string name="go_home">Aller à la page d\'accueil</string>
+    <string name="privacy_policy">Règles de confidentialité</string>
+    <string name="privacy_needs_internet">Les règles de confidentialité sont en ligne. Activez les données mobiles pour les lire.</string>
+
+    <string name="opens_in_browser">Ce lien est sur Internet, donc il s\'ouvre dans votre navigateur</string>
+    <string name="no_app_for_link">Aucune application de ce téléphone ne peut ouvrir ce lien</string>
+    <string name="no_app_for_files">Aucune application de ce téléphone ne permet de choisir des fichiers</string>
+    <string name="saving">Enregistrement de %1$s…</string>
+    <string name="saving_percent">Enregistrement de %1$s\u00A0: %2$d\u00A0%%</string>
+    <string name="saved">%1$s est enregistré</string>
+    <string name="not_saved">%1$s n\'a pas pu être enregistré</string>
+    <string name="busy_saving">Attendez que le premier fichier soit enregistré</string>
+    <string name="open_file">Ouvrir</string>
+    <string name="cancel">Annuler</string>
+    <string name="close">Fermer</string>
+</resources>

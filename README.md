@@ -7,9 +7,10 @@ A Faya Spot's Wi-Fi has no internet, so phones keep using mobile data and never 
 turn mobile data off first, and WhatsApp and everything else stops until they turn it on again. The app is optional: the
 box works in any browser, as before.
 
-- **What it does:** it finds the box, and shows its pages. That's all: no ads, no tracking, and no account.
-- **What it asks for:** nothing. Android gives it the network permissions it needs without a question.
-- **Phones:** Android 7 and later. It's under 1 MB, with no libraries.
+- **What it does:** it finds the box, or joins its Wi-Fi when you press a button, and shows its pages. That's all: no ads, no tracking, and
+  no account.
+- **What it asks for:** no permissions. Android only asks whether it may join the box's Wi-Fi, after someone presses the button.
+- **Phones:** Android 7 and later, and 10 for the button. It's under 1 MB, with no libraries. In English and French.
 - **What's next:** in the [issues](https://github.com/togetherings-org/faya-spot-app/issues).
 
 ## Try a test build

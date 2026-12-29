@@ -1,5 +1,6 @@
 * text=auto eol=lf
-*.bat text eol=crlf
+# As Gradle writes it, with Windows line endings, so that an update from Dependabot never looks changed.
+*.bat -text
 *.jar binary
 *.p12 binary
 *.png binary

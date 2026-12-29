@@ -35,4 +35,4 @@ adb shell 'settings put global window_animation_scale 0; settings put global tra
 
 # Port 80 needs root on the computer. The box is only at port 80, so the test's is too.
 sudo sysctl -q net.ipv4.ip_unprivileged_port_start=80
-timeout 900 python3 -u tests/emulator.py "$app" "$pictures"
+timeout 1500 python3 -u tests/emulator.py "$app" "$pictures"

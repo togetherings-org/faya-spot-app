@@ -44,11 +44,20 @@ jobs:
           mkdir dist
           cp app/build/outputs/apk/debug/app-debug.apk dist/faya-spot-app-test.apk
           ls -l dist
+      - name: The same test build for the emulators, whose Wi-Fi has another name
+        run: |
+          ./gradlew --no-daemon assembleDebug -PwifiName=AndroidWifi
+          cp app/build/outputs/apk/debug/app-debug.apk dist/for-emulators-only.apk
       - uses: actions/upload-artifact@v7
         with:
           path: dist/faya-spot-app-test.apk
           archive: false     # the .apk itself, so a phone can install it straight from GitHub
           retention-days: 30
+      - uses: actions/upload-artifact@v7
+        with:
+          path: dist/for-emulators-only.apk
+          archive: false
+          retention-days: 1
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
@@ -75,10 +84,10 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
-          name: faya-spot-app-test.apk
+          name: for-emulators-only.apk
           path: dist
       - name: Try the app with a pretend box, and mobile data on
-        run: tests/emulator.sh ${{ matrix.api }} dist/faya-spot-app-test.apk pictures
+        run: tests/emulator.sh ${{ matrix.api }} dist/for-emulators-only.apk pictures
       - uses: actions/upload-artifact@v7
         if: always()
         with:
