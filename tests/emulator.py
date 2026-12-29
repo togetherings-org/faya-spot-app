@@ -275,7 +275,8 @@ def connect_button(pictures):
         tap("Close")
     tap("Connect to Faya Spot")
     until("with Wi-Fi off, it opens the phone's Wi-Fi settings", lambda: in_front() != APP, 20)
-    shell("input keyevent BACK")
+    shell("input keyevent HOME")
+    open_app()
     until("the app is back", lambda: in_front() == APP, 20)
 
     # Nobody has joined this Wi-Fi in the settings, so the phone can't join it by itself.
