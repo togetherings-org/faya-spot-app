@@ -27,7 +27,7 @@ final class Box {
      * The app's privacy policy, which is online and not on the box. It starts with http:// like every link to faya.spot:
      * a browser that remembered https:// for that name couldn't open a box (faya-spot's docs/help-page.md).
      */
-    static final String PRIVACY_POLICY = "http://faya.spot/app/privacy/";
+    static final String PRIVACY_POLICY = "http://faya.spot/site/app/privacy/";
 
     /** A box's name on someone's own network, such as a school's. */
     private static final String LOCAL_NAME = "faya.local";

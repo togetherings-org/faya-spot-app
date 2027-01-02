@@ -90,7 +90,7 @@
                 android:minWidth="240dp" />
         </LinearLayout>
 
-        <!-- Google Play asks for this inside the app. The policy itself is only online (faya-spot, site/app/privacy). -->
+        <!-- Google Play asks for this inside the app. The policy itself is only online (faya-spot, site/site/app/privacy). -->
         <Button
             android:id="@+id/status_privacy"
             style="@style/PlainButton"

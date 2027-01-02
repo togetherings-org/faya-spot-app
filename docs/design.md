@@ -82,7 +82,7 @@ all, the app says to set private DNS to Automatic.
 - **A link can name the app that opens it** (`intent://`), which is how a box's app store hands its address to F-Droid. The app takes only the
   address and the app's name from it. F-Droid can't use a Wi-Fi that this app joined, so the store's page says to join it in the
   phone's settings and turn off mobile data.
-- **The privacy policy is a link,** at the bottom of the app's own screens, to the page at `faya.spot/app/privacy` (faya-spot's
+- **The privacy policy is a link,** at the bottom of the app's own screens, to the page at `faya.spot/site/app/privacy` (faya-spot's
   `docs/app-page.md`). Google Play asks for one inside the app.
   - It opens in the phone's browser, over mobile data. On the box's Wi-Fi, `faya.spot` is the box, which has no copy, so with mobile
     data off the app says to turn it on.
