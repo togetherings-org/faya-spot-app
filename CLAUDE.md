@@ -8,7 +8,7 @@
 - **Never let a page load, or a file save, unless the app is bound to a Wi-Fi with a box on it,** and never unbind it: requests, with
   what someone typed, would go to the public faya.spot. While the app looks for a box, `holdPages` stops them.
 - **The app joins a Wi-Fi only when someone presses Connect,** never by itself (`BoxFinder.join`).
-- **What the app does must match its privacy policy** (faya-spot's `site/app/privacy`), such as never asking for location.
+- **What the app does must match its privacy policy** (faya-spot's `site/site/app/privacy`), such as never asking for location.
 - **The app ID (`spot.faya.app`) and the release key never change** once the app is out. `docs/releases.md` has everything that's
   fixed by the first release.
 - **No keys or passwords in the repository,** in workflow logs, or in a chat. `signing/test-builds.p12` is public on purpose and signs

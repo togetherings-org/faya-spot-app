@@ -16,7 +16,7 @@ These are better settled first, but can change later:
 - [ ] **A real test** with a box, on a few different phones ([testing.md](testing.md)).
 - [ ] **The mascot's licence,** before F-Droid. Its main store marks apps whose pictures aren't free to reuse, and the MIT licence doesn't cover our
       logos.
-- [x] **A privacy policy:** `faya.spot/app/privacy`, with a link in the app. Google Play's form asks for its address too.
+- [x] **A privacy policy:** `faya.spot/site/app/privacy`, with a link in the app. Google Play's form asks for its address too.
 
 The name, the icon, the words, and the oldest Android it runs on can change at any time.
 
